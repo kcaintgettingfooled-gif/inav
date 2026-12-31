@@ -1,0 +1,27 @@
+name: Build RP2350 Pico
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: raspberrypi/picotool
+          path: picotool
+      - name: Install Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libusb-1.0-0-dev pkg-config
+          cmake -S picotool -B picotool/build -DPICO_SDK_PATH=$PWD/lib/main/pico-sdk
+          cmake --build picotool/build -j$(nproc)
+          sudo cmake --install picotool/build
+      - name: Build INAV
+        run: |
+          cmake -B build -G Ninja -DTARGET=RP2350_PICO -DTOOLCHAIN=arm-none-eabi -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target RP2350_PICO -j$(nproc)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pico-firmware
+          path: build/*.uf2
